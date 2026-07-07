@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EncaixeVaga — Vagas Inteligentes para Você</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2a2d3e;
+      --primary: #6366f1;
+      --primary-glow: rgba(99,102,241,0.15);
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --font: 'Inter', system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+    }
+    .logo { padding: 14px 12px 12px; border-bottom: 1px solid var(--border); }
+
+    /* USER PROFILE */
+    .user-area { padding: 12px 16px; border-top: 1px solid var(--border); margin-top: auto; }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: var(--bg); }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+    .user-avatar-placeholder { width: 36px; height: 36px; border-radius: 50%; background: var(--primary-glow); border: 2px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-headline { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btn-linkedin {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      background: #0A66C2; color: white; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; text-decoration: none; transition: opacity 0.15s;
+    }
+    .btn-linkedin:hover { opacity: 0.88; }
+    .btn-logout { width: 100%; padding: 6px; background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 11px; margin-top: 6px; }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+    .profile-badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 10px; background: var(--primary-glow); color: var(--primary); margin-top: 4px; }
+    nav { padding: 12px 0; flex: 1; }
+    nav a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 20px; font-size: 13.5px; color: var(--muted);
+      cursor: pointer; transition: all 0.15s; text-decoration: none;
+      border-left: 3px solid transparent;
+    }
+    nav a:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    nav a.active { color: var(--primary); background: var(--primary-glow); border-left-color: var(--primary); }
+    nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      margin: auto 20px auto auto; box-shadow: 0 0 6px var(--green);
+    }
+    .status-dot.error { background: var(--red); box-shadow: 0 0 6px var(--red); }
+
+    /* MAIN */
+    .main { margin-left: 220px; padding: 32px; min-height: 100vh; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* HEADER */
+    .page-header { margin-bottom: 28px; }
+    .page-header h2 { font-size: 22px; font-weight: 700; }
+    .page-header p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    /* CARDS */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card .value { font-size: 28px; font-weight: 700; margin-top: 6px; }
+    .card .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card.green .value { color: var(--green); }
+    .card.yellow .value { color: var(--yellow); }
+    .card.red .value { color: var(--red); }
+    .card.purple .value { color: var(--primary); }
+
+    /* GRID 2 */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+    .grid2 .card { height: 320px; display: flex; flex-direction: column; }
+    .grid2 .card canvas { flex: 1; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+    /* TABLE */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .table-toolbar { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .table-toolbar h3 { font-size: 14px; font-weight: 600; flex: 1; }
+    select, input[type=text] {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 13px; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { padding: 10px 16px; text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    }
+    .badge.shortage { background: rgba(239,68,68,0.15); color: var(--red); }
+    .badge.surplus { background: rgba(34,197,94,0.15); color: var(--green); }
+    .badge.balanced { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .badge.junior { background: rgba(99,102,241,0.15); color: var(--primary); }
+    .badge.pleno { background: rgba(234,179,8,0.15); color: var(--yellow); }
+    .badge.senior { background: rgba(239,68,68,0.15); color: #f87171; }
+    .badge.trainee { background: rgba(34,197,94,0.15); color: var(--green); }
+
+    /* SCORE BAR */
+    .score-bar { display: flex; align-items: center; gap: 8px; }
+    .score-bar .bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .score-bar .fill { height: 100%; border-radius: 3px; transition: width 0.5s; }
+    .score-bar .num { font-size: 12px; color: var(--muted); width: 32px; text-align: right; }
+
+    /* PAGINATION */
+    .pagination { display: flex; justify-content: center; gap: 6px; padding: 16px; }
+    .pagination button {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    }
+    .pagination button:hover { border-color: var(--primary); }
+    .pagination button.active { background: var(--primary); border-color: var(--primary); }
+    .pagination button:disabled { opacity: 0.4; cursor: default; }
+
+    /* CRAWLER */
+    .crawler-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .source-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .source-card .src-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    .source-card .src-count { font-size: 24px; font-weight: 700; color: var(--primary); }
+    .source-card .src-meta { font-size: 12px; color: var(--muted); }
+    .src-status { width: 8px; height: 8px; border-radius: 50%; }
+    .src-status.ok { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .src-status.error { background: var(--red); box-shadow: 0 0 5px var(--red); }
+    .src-status.running { background: var(--yellow); box-shadow: 0 0 5px var(--yellow); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:0.4 } }
+
+    .btn {
+      background: var(--primary); color: white; border: none;
+      padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;
+      font-weight: 500; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn.outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+
+    .loading { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+    .empty { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+    .error-msg { text-align: center; padding: 48px; color: var(--red); font-size: 14px; }
+
+    .section-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* FAVORITO */
+    .btn-fav { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px 6px; opacity: 0.4; transition: opacity 0.15s, transform 0.15s; }
+    .btn-fav:hover { opacity: 1; transform: scale(1.2); }
+    .btn-fav.active { opacity: 1; color: #f59e0b; }
+
+    /* PERFIL */
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 800px) { .profile-grid { grid-template-columns: 1fr; } }
+    .profile-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .profile-section h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; background: var(--primary-glow); color: var(--primary); border: 1px solid rgba(99,102,241,0.2); padding: 4px 10px; border-radius: 20px; font-size: 12px; }
+    .tag .rm { cursor: pointer; opacity: 0.6; font-size: 14px; line-height: 1; }
+    .tag .rm:hover { opacity: 1; color: var(--red); }
+    .tag-input { display: flex; gap: 8px; }
+    .tag-input input { flex: 1; }
+    .profile-photo { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--primary); object-fit: cover; }
+    .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .profile-header-info h2 { font-size: 18px; font-weight: 700; }
+    .profile-header-info p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <img src="/logo.svg" alt="EncaixeVaga" style="width:100%;max-width:180px;display:block"/>
+  </div>
+  <nav>
+    <a class="active" data-page="dashboard">
+      <span class="icon">◈</span> Dashboard
+    </a>
+    <a data-page="jobs">
+      <span class="icon">💼</span> Vagas
+    </a>
+    <a data-page="courses">
+      <span class="icon">🎓</span> Cursos
+    </a>
+    <a data-page="matches">
+      <span class="icon">⚡</span> Demanda × Oferta
+    </a>
+    <a data-page="profile">
+      <span class="icon">👤</span> Meu Perfil
+    </a>
+    <a data-page="crawler">
+      <span class="icon">🔄</span> Crawler
+      <span class="status-dot" id="crawler-dot"></span>
+    </a>
+  </nav>
+
+  <!-- USER AREA -->
+  <div class="user-area" id="user-area">
+    <div id="user-logged-out">
+      <a href="/api/v1/auth/linkedin" class="btn-linkedin">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+        Entrar com LinkedIn
+      </a>
+    </div>
+    <div id="user-logged-in" style="display:none">
+      <div class="user-card">
+        <img id="user-photo" class="user-avatar" src="" alt="" onerror="this.style.display='none';document.getElementById('user-avatar-fb').style.display='flex'" />
+        <div id="user-avatar-fb" class="user-avatar-placeholder" style="display:none">👤</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">—</div>
+          <div class="user-headline" id="user-headline">—</div>
+        </div>
+      </div>
+      <div style="margin-top:8px;padding:0 2px">
+        <div id="user-skills-badges" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"></div>
+        <button class="btn outline" style="width:100%;font-size:12px;padding:6px;margin-bottom:4px" onclick="personalizeAndRun()">⚡ Buscar vagas do meu perfil</button>
+        <button class="btn-logout" style="margin-bottom:4px" onclick="openPublicProfileModal()">🔗 Perfil público</button>
+        <button class="btn-logout" onclick="logout()">Sair</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: step de perfil público -->
+<div id="modal-public-profile" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;display:none;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;width:420px;max-width:90vw">
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px">Um último passo</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Informe o link do seu perfil público do LinkedIn para que possamos encontrar vagas mais relevantes para você.</p>
+    <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px">URL do perfil público</label>
+    <input type="text" id="input-public-url" placeholder="https://www.linkedin.com/in/seu-usuario" style="width:100%;margin-bottom:16px"/>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:20px">Ex: linkedin.com/in/joaosilva</p>
+    <div style="display:flex;gap:10px">
+      <button class="btn" style="flex:1" onclick="savePublicProfile()">Confirmar</button>
+      <button class="btn outline" style="flex:1" onclick="closePublicProfileModal()">Pular</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <h2>Dashboard</h2>
+      <p>Visão geral do mercado técnico em Santa Catarina</p>
+    </div>
+    <div class="cards" id="dash-cards">
+      <div class="card purple"><div class="label">Vagas Ativas</div><div class="value" id="dc-jobs">—</div><div class="sub">últimos 30 dias</div></div>
+      <div class="card green"><div class="label">Cursos Técnicos</div><div class="value" id="dc-courses">—</div><div class="sub">SENAI · IF-SC · MEC</div></div>
+      <div class="card red"><div class="label">Áreas em Escassez</div><div class="value" id="dc-shortage">—</div><div class="sub">demanda > oferta</div></div>
+      <div class="card yellow"><div class="label">Score Médio</div><div class="value" id="dc-score">—</div><div class="sub">índice de demanda</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="section-title">Vagas por Área Técnica</div>
+        <canvas id="chart-areas"></canvas>
+      </div>
+      <div class="card">
+        <div class="section-title">Gap por Cidade</div>
+        <canvas id="chart-cities"></canvas>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar"><h3>🏆 Top Oportunidades</h3></div>
+      <div id="top-opps-body"><div class="loading">Carregando...</div></div>
+    </div>
+  </div>
+
+  <!-- VAGAS -->
+  <div class="page" id="page-jobs">
+    <div class="page-header">
+      <h2>Vagas</h2>
+      <p>Vagas técnicas coletadas de portais de emprego em SC</p>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <h3>Vagas</h3>
+        <select id="job-city">
+          <option value="">Todas as cidades</option>
+          <option>Joinville</option><option>Jaraguá do Sul</option><option>Blumenau</option>
+          <option>Florianópolis</option><option>Chapecó</option><option>Itajaí</option>
+          <option>Criciúma</option><option>São José</option><option>Balneário Camboriú</option>
+        </select>
+        <select id="job-area">
+          <option value="">Todas as áreas</option>
+          <option>Mecânica Industrial</option><option>Eletrotécnica</option>
+          <option>Automação Industrial</option><option>Informática/TI</option>
+          <option>Logística</option><option>Química</option><option>Eletrônica</option>
+          <option>Refrigeração e Climatização</option><option>Segurança do Trabalho</option>
+        </select>
+        <select id="job-level">
+          <option value="">Todos os níveis</option>
+          <option value="trainee">Trainee</option><option value="junior">Júnior</option>
+          <option value="pleno">Pleno</option><option value="senior">Sênior</option>
+        </select>
+        <button class="btn" onclick="loadJobs(1)">Filtrar</button>
+      </div>
+      <div id="jobs-body"><div class="loading">Carregando...</div></div>
+      <div class="pagination" id="jobs-pagination"></div>
+    </div>
+  </div>
+
+  <!-- CURSOS -->
+  <div class="page" id="page-courses">
+    <div class="page-header">
+      <h2>Cursos Técnicos</h2>
+      <p>Cursos técnicos ofertados por SENAI, IF-SC e rede federal em SC</p>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <h3>Cursos</h3>
+        <select id="course-city">
+          <option value="">Todas as cidades</option>
+          <option>Joinville</option><option>Jaraguá do Sul</option><option>Blumenau</option>
+          <option>Florianópolis</option><option>Chapecó</option><option>Itajaí</option>
+          <option>Criciúma</option><option>São José</option><option>Balneário Camboriú</option>
+        </select>
+        <select id="course-area">
+          <option value="">Todas as áreas</option>
+          <option>Mecânica Industrial</option><option>Eletrotécnica</option>
+          <option>Automação Industrial</option><option>Informática/TI</option>
+          <option>Logística</option><option>Química</option><option>Eletrônica</option>
+        </select>
+        <button class="btn" onclick="loadCourses()">Filtrar</button>
+      </div>
+      <div id="courses-body"><div class="loading">Carregando...</div></div>
+    </div>
+  </div>
+
+  <!-- MATCHES -->
+  <div class="page" id="page-matches">
+    <div class="page-header">
+      <h2>Demanda × Oferta</h2>
+      <p>Análise de gap entre vagas abertas e formandos por área e cidade</p>
+    </div>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <div class="table-toolbar">
+        <h3>Análise de Gap Completa</h3>
+        <select id="match-city" onchange="loadMatches()">
+          <option value="">Todas as cidades</option>
+          <option>Joinville</option><option>Jaraguá do Sul</option><option>Blumenau</option>
+          <option>Florianópolis</option><option>Chapecó</option><option>Itajaí</option>
+          <option>Criciúma</option><option>São José</option><option>Balneário Camboriú</option>
+        </select>
+      </div>
+      <div id="matches-body"><div class="loading">Carregando...</div></div>
+    </div>
+  </div>
+
+  <!-- PERFIL -->
+  <div class="page" id="page-profile">
+    <div class="page-header">
+      <h2>Meu Perfil LinkedIn</h2>
+      <p>Dados coletados do seu LinkedIn — edite para refinar a busca de vagas</p>
+    </div>
+    <div id="profile-not-logged" style="display:none">
+      <div class="card" style="text-align:center;padding:48px">
+        <p style="color:var(--muted);margin-bottom:16px">Faça login com LinkedIn para ver e editar seu perfil</p>
+        <a href="/api/v1/auth/linkedin" class="btn-linkedin" style="display:inline-flex;width:auto">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Entrar com LinkedIn
+        </a>
+      </div>
+    </div>
+    <div id="profile-content" style="display:none">
+      <div class="profile-header">
+        <img id="profile-photo-big" class="profile-photo" src="" alt="" style="display:none"/>
+        <div class="profile-header-info">
+          <h2 id="profile-name-big">—</h2>
+          <p id="profile-headline-big">—</p>
+        </div>
+        <label class="btn outline" style="margin-left:auto;font-size:12px;cursor:pointer" title="Importe o PDF do seu perfil LinkedIn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:middle;margin-right:5px"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          Importar PDF do LinkedIn
+          <input type="file" accept=".pdf" style="display:none" onchange="importLinkedInFile(this)"/>
+        </label>
+      </div>
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;font-size:12px;color:var(--muted);line-height:1.8">
+        <strong style="color:var(--text)">Como importar seu perfil do LinkedIn:</strong><br>
+        1. Acesse seu perfil no LinkedIn<br>
+        2. Clique em <strong>"Mais"</strong> → <strong>"Salvar como PDF"</strong><br>
+        3. Clique em <strong>"Importar PDF do LinkedIn"</strong> acima e selecione o arquivo<br><br>
+        <span style="color:var(--primary)">✓ Extrai cargos, empresas e skills automaticamente do PDF</span>
+      </div>
+      <div id="linkedin-data-notice" style="display:none;font-size:12px;color:var(--muted);margin-bottom:16px;padding-left:2px">
+        Preencha os campos abaixo para personalizar sua busca de vagas.
+      </div>
+      <div class="profile-grid">
+        <div class="profile-section">
+          <h3>💼 Cargos</h3>
+          <div class="tag-list" id="tags-positions"></div>
+          <div class="tag-input">
+            <input type="text" id="input-position" placeholder="Adicionar cargo..." onkeydown="if(event.key==='Enter')addTag('positions')"/>
+            <button class="btn" onclick="addTag('positions')">+</button>
+          </div>
+        </div>
+        <div class="profile-section">
+          <h3>🧠 Skills</h3>
+          <div class="tag-list" id="tags-skills"></div>
+          <div class="tag-input">
+            <input type="text" id="input-skill" placeholder="Adicionar skill..." onkeydown="if(event.key==='Enter')addTag('skills')"/>
+            <button class="btn" onclick="addTag('skills')">+</button>
+          </div>
+        </div>
+        <div class="profile-section">
+          <h3>🏭 Experiências</h3>
+          <div class="tag-list" id="tags-experiences"></div>
+          <div class="tag-input">
+            <input type="text" id="input-experience" placeholder="Adicionar empresa/área..." onkeydown="if(event.key==='Enter')addTag('experiences')"/>
+            <button class="btn" onclick="addTag('experiences')">+</button>
+          </div>
+        </div>
+        <div class="profile-section">
+          <h3>⚡ Expertise</h3>
+          <div class="tag-list" id="tags-expertise"></div>
+          <div class="tag-input">
+            <input type="text" id="input-expertise" placeholder="Adicionar expertise..." onkeydown="if(event.key==='Enter')addTag('expertise')"/>
+            <button class="btn" onclick="addTag('expertise')">+</button>
+          </div>
+        </div>
+      </div>
+      <!-- Variações de busca geradas pela IA -->
+      <div class="profile-section" style="margin-bottom:20px" id="variations-section" style="display:none">
+        <h3>🤖 Variações de Busca (PT/EN geradas por IA)</h3>
+        <div class="tag-list" id="tags-variations"></div>
+        <div class="tag-input">
+          <input type="text" id="input-variation" placeholder="Adicionar variação..." onkeydown="if(event.key==='Enter')addTag('variations')"/>
+          <button class="btn" onclick="addTag('variations')">+</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px">
+        <button class="btn" onclick="saveProfile()">💾 Salvar perfil</button>
+        <button class="btn outline" onclick="personalizeAndRun()">⚡ Buscar vagas com este perfil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRAWLER -->
+  <div class="page" id="page-crawler">
+    <div class="page-header">
+      <h2>Crawler</h2>
+      <p>Status e controle do crawler de vagas</p>
+    </div>
+    <div class="cards" style="margin-bottom:24px" id="crawler-summary"></div>
+    <div class="section-title">Status por Fonte</div>
+    <div class="crawler-grid" id="crawler-sources"></div>
+    <div style="margin-top:24px; display:flex; gap:12px; align-items:center">
+      <button class="btn" id="btn-run" onclick="triggerCrawl()">▶ Executar Crawler Agora</button>
+      <button class="btn outline" onclick="loadCrawler()">↻ Atualizar Status</button>
+      <span id="crawl-msg" style="font-size:13px; color:var(--muted)"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:8080/api/v1'
+
+// ─── NAVIGATION ────────────────────────────────────────────────────────────
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'))
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'))
+    a.classList.add('active')
+    const page = a.dataset.page
+    document.getElementById('page-' + page).classList.add('active')
+    if (page === 'jobs') loadJobs(1)
+    if (page === 'courses') loadCourses()
+    if (page === 'matches') loadMatches()
+    if (page === 'crawler') loadCrawler()
+    if (page === 'profile') loadProfilePage(currentUser)
+  })
+})
+
+// ─── HELPERS ───────────────────────────────────────────────────────────────
+async function api(path) {
+  const r = await fetch(API + path)
+  if (!r.ok) throw new Error(r.status)
+  return r.json()
+}
+
+function fmt(v) {
+  if (!v) return '—'
+  return 'R$ ' + Number(v).toLocaleString('pt-BR', {maximumFractionDigits: 0})
+}
+function fmtDate(d) {
+  if (!d) return '—'
+  return new Date(d).toLocaleDateString('pt-BR')
+}
+function scoreColor(s) {
+  if (s >= 70) return '#ef4444'
+  if (s >= 40) return '#eab308'
+  return '#22c55e'
+}
+
+// ─── DASHBOARD ─────────────────────────────────────────────────────────────
+let chartsBuilt = false
+async function loadDashboard() {
+  try {
+    const [jobs, courses, matches, top] = await Promise.all([
+      api('/jobs?page_size=1'),
+      api('/courses'),
+      api('/matches/demand-gap'),
+      api('/matches/top-opportunities')
+    ])
+
+    const jobList = Array.isArray(jobs) ? jobs : (jobs.jobs || jobs.data || [])
+    const courseList = Array.isArray(courses) ? courses : (courses.courses || courses.data || [])
+    const matchList = Array.isArray(matches) ? matches : (matches.matches || matches.data || [])
+    const topList = Array.isArray(top) ? top : (top.matches || top.data || [])
+
+    document.getElementById('dc-jobs').textContent = jobList.length || '—'
+    document.getElementById('dc-courses').textContent = courseList.length || '—'
+    const shortage = matchList.filter(m => m.gap_type === 'shortage')
+    document.getElementById('dc-shortage').textContent = shortage.length
+    const avgScore = matchList.length ? (matchList.reduce((a, m) => a + m.demand_score, 0) / matchList.length).toFixed(0) : '—'
+    document.getElementById('dc-score').textContent = avgScore
+
+    if (!chartsBuilt && matchList.length) {
+      buildCharts(matchList)
+      chartsBuilt = true
+    }
+
+    renderTopOpps(topList.slice(0, 8))
+  } catch(e) {
+    console.warn('dashboard error', e)
+  }
+}
+
+function buildCharts(data) {
+  // By area
+  const areaMap = {}
+  data.forEach(d => { areaMap[d.tech_area] = (areaMap[d.tech_area] || 0) + d.open_jobs })
+  const areaLabels = Object.keys(areaMap)
+  const areaVals = Object.values(areaMap)
+
+  new Chart(document.getElementById('chart-areas'), {
+    type: 'bar',
+    data: {
+      labels: areaLabels,
+      datasets: [{ data: areaVals, backgroundColor: '#6366f1aa', borderColor: '#6366f1', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#2a2d3e' } },
+        y: { ticks: { color: '#64748b' }, grid: { color: '#2a2d3e' } }
+      }
+    }
+  })
+
+  // By city
+  const cityMap = {}
+  data.forEach(d => {
+    if (!cityMap[d.city]) cityMap[d.city] = { shortage:0, balanced:0, surplus:0 }
+    cityMap[d.city][d.gap_type] = (cityMap[d.city][d.gap_type] || 0) + 1
+  })
+  const cities = Object.keys(cityMap)
+
+  new Chart(document.getElementById('chart-cities'), {
+    type: 'bar',
+    data: {
+      labels: cities,
+      datasets: [
+        { label: 'Escassez', data: cities.map(c => cityMap[c].shortage || 0), backgroundColor: '#ef444480', borderRadius: 4 },
+        { label: 'Equilíbrio', data: cities.map(c => cityMap[c].balanced || 0), backgroundColor: '#eab30880', borderRadius: 4 },
+        { label: 'Excesso', data: cities.map(c => cityMap[c].surplus || 0), backgroundColor: '#22c55e80', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#64748b', font: { size: 11 } } } },
+      scales: {
+        x: { stacked: true, ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#2a2d3e' } },
+        y: { stacked: true, ticks: { color: '#64748b' }, grid: { color: '#2a2d3e' } }
+      }
+    }
+  })
+}
+
+function renderTopOpps(list) {
+  if (!list.length) { document.getElementById('top-opps-body').innerHTML = '<div class="empty">Nenhuma oportunidade encontrada</div>'; return }
+  let html = '<table><thead><tr><th>Área</th><th>Cidade</th><th>Vagas</th><th>Formandos/ano</th><th>Salário Médio</th><th>Score</th><th>Gap</th></tr></thead><tbody>'
+  list.forEach(m => {
+    const c = scoreColor(m.demand_score)
+    html += `<tr>
+      <td>${m.tech_area}</td>
+      <td>${m.city}</td>
+      <td>${m.open_jobs}</td>
+      <td>${m.coursed_per_year}</td>
+      <td>${fmt(m.avg_salary)}</td>
+      <td>
+        <div class="score-bar">
+          <div class="bar"><div class="fill" style="width:${m.demand_score}%;background:${c}"></div></div>
+          <div class="num">${m.demand_score.toFixed(0)}</div>
+        </div>
+      </td>
+      <td><span class="badge ${m.gap_type}">${m.gap_type}</span></td>
+    </tr>`
+  })
+  html += '</tbody></table>'
+  document.getElementById('top-opps-body').innerHTML = html
+}
+
+// ─── JOBS ──────────────────────────────────────────────────────────────────
+let jobsPage = 1
+async function loadJobs(page = 1) {
+  jobsPage = page
+  document.getElementById('jobs-body').innerHTML = '<div class="loading">Carregando...</div>'
+  try {
+    const city = document.getElementById('job-city').value
+    const area = document.getElementById('job-area').value
+    const level = document.getElementById('job-level').value
+    let qs = `?page=${page-1}&page_size=15`
+    if (city) qs += `&city=${encodeURIComponent(city)}`
+    if (area) qs += `&tech_area=${encodeURIComponent(area)}`
+    if (level) qs += `&level=${encodeURIComponent(level)}`
+
+    const data = await api('/jobs' + qs)
+    const jobs = Array.isArray(data) ? data : (data.jobs || data.data || [])
+
+    if (!jobs.length) { document.getElementById('jobs-body').innerHTML = '<div class="empty">Nenhuma vaga encontrada</div>'; return }
+
+    let html = '<table><thead><tr><th></th><th>Cargo</th><th>Empresa</th><th>Cidade</th><th>Área</th><th>Nível</th><th>Salário</th><th>Fonte</th><th>Data</th></tr></thead><tbody>'
+    jobs.forEach(j => {
+      const sal = (j.salary_min || j.salary_max) ? `${fmt(j.salary_min)} – ${fmt(j.salary_max)}` : '—'
+      const favClass = j.favorited ? 'active' : ''
+      const favIcon = j.favorited ? '★' : '☆'
+      const link = j.source_url ? `<a href="${j.source_url}" target="_blank" style="color:var(--primary);font-size:11px;text-decoration:none" title="Abrir vaga">↗</a>` : ''
+      html += `<tr>
+        <td><button class="btn-fav ${favClass}" onclick="toggleFav(${j.id}, ${!j.favorited}, this)">${favIcon}</button></td>
+        <td>${j.title} ${link}</td>
+        <td>${j.company || '—'}</td>
+        <td>${j.city}</td>
+        <td>${j.tech_area || '—'}</td>
+        <td><span class="badge ${j.level}">${j.level || '—'}</span></td>
+        <td style="font-size:12px">${sal}</td>
+        <td><span style="color:var(--muted);font-size:12px">${j.source || '—'}</span></td>
+        <td style="color:var(--muted);font-size:12px">${fmtDate(j.posted_at)}</td>
+      </tr>`
+    })
+    html += '</tbody></table>'
+    document.getElementById('jobs-body').innerHTML = html
+
+    // pagination
+    const total = data.total || jobs.length
+    const pages = Math.ceil(total / 15) || 1
+    let pag = ''
+    pag += `<button ${page===1?'disabled':''} onclick="loadJobs(${page-1})">‹</button>`
+    for (let i = Math.max(1,page-2); i <= Math.min(pages, page+2); i++) {
+      pag += `<button class="${i===page?'active':''}" onclick="loadJobs(${i})">${i}</button>`
+    }
+    pag += `<button ${page>=pages?'disabled':''} onclick="loadJobs(${page+1})">›</button>`
+    document.getElementById('jobs-pagination').innerHTML = pag
+  } catch(e) {
+    document.getElementById('jobs-body').innerHTML = '<div class="error-msg">Erro ao carregar vagas. Verifique se a API está rodando em localhost:8080.</div>'
+  }
+}
+
+// ─── COURSES ───────────────────────────────────────────────────────────────
+async function loadCourses() {
+  document.getElementById('courses-body').innerHTML = '<div class="loading">Carregando...</div>'
+  try {
+    const city = document.getElementById('course-city').value
+    const area = document.getElementById('course-area').value
+    let qs = '?'
+    if (city) qs += `city=${encodeURIComponent(city)}&`
+    if (area) qs += `tech_area=${encodeURIComponent(area)}`
+
+    const data = await api('/courses' + qs)
+    const courses = Array.isArray(data) ? data : (data.courses || data.data || [])
+
+    if (!courses.length) { document.getElementById('courses-body').innerHTML = '<div class="empty">Nenhum curso encontrado</div>'; return }
+
+    let html = '<table><thead><tr><th>Curso</th><th>Instituição</th><th>Cidade</th><th>Área</th><th>Duração</th><th>Vagas/ano</th><th>Empregabilidade</th></tr></thead><tbody>'
+    courses.forEach(c => {
+      const emp = c.employability_pct ? c.employability_pct.toFixed(1) + '%' : '—'
+      const empColor = c.employability_pct >= 80 ? 'var(--green)' : c.employability_pct >= 60 ? 'var(--yellow)' : 'var(--muted)'
+      html += `<tr>
+        <td>${c.name}</td>
+        <td>${c.institution}</td>
+        <td>${c.city}</td>
+        <td>${c.tech_area || '—'}</td>
+        <td>${c.duration_months ? c.duration_months + ' meses' : '—'}</td>
+        <td>${c.offered_slots || '—'}</td>
+        <td style="color:${empColor};font-weight:600">${emp}</td>
+      </tr>`
+    })
+    html += '</tbody></table>'
+    document.getElementById('courses-body').innerHTML = html
+  } catch(e) {
+    document.getElementById('courses-body').innerHTML = '<div class="error-msg">Erro ao carregar cursos.</div>'
+  }
+}
+
+// ─── MATCHES ───────────────────────────────────────────────────────────────
+async function loadMatches() {
+  document.getElementById('matches-body').innerHTML = '<div class="loading">Carregando...</div>'
+  try {
+    const city = document.getElementById('match-city').value
+    const endpoint = city ? `/matches/city/${encodeURIComponent(city)}` : '/matches/demand-gap'
+    const data = await api(endpoint)
+    const matches = Array.isArray(data) ? data : (data.matches || data.data || [])
+
+    if (!matches.length) { document.getElementById('matches-body').innerHTML = '<div class="empty">Nenhum dado encontrado</div>'; return }
+
+    matches.sort((a, b) => b.demand_score - a.demand_score)
+
+    let html = '<table><thead><tr><th>Área</th><th>Cidade</th><th>Vagas Abertas</th><th>Formandos/ano</th><th>Salário Médio</th><th>Score de Demanda</th><th>Gap</th><th>Instituições</th></tr></thead><tbody>'
+    matches.forEach(m => {
+      const c = scoreColor(m.demand_score)
+      const insts = (m.top_institutions || []).slice(0,2).join(', ') || '—'
+      html += `<tr>
+        <td>${m.tech_area}</td>
+        <td>${m.city}</td>
+        <td><strong>${m.open_jobs}</strong></td>
+        <td>${m.coursed_per_year}</td>
+        <td>${fmt(m.avg_salary)}</td>
+        <td>
+          <div class="score-bar">
+            <div class="bar"><div class="fill" style="width:${m.demand_score}%;background:${c}"></div></div>
+            <div class="num">${m.demand_score.toFixed(0)}</div>
+          </div>
+        </td>
+        <td><span class="badge ${m.gap_type}">${m.gap_type === 'shortage' ? '⚠ Escassez' : m.gap_type === 'surplus' ? '✓ Excesso' : '⇌ Equilíbrio'}</span></td>
+        <td style="font-size:11px;color:var(--muted)">${insts}</td>
+      </tr>`
+    })
+    html += '</tbody></table>'
+    document.getElementById('matches-body').innerHTML = html
+  } catch(e) {
+    document.getElementById('matches-body').innerHTML = '<div class="error-msg">Erro ao carregar análise de gap.</div>'
+  }
+}
+
+// ─── CRAWLER ───────────────────────────────────────────────────────────────
+async function loadCrawler() {
+  try {
+    const data = await api('/crawler/status')
+    const dot = document.getElementById('crawler-dot')
+
+    if (data.is_running) {
+      dot.className = 'status-dot'
+      dot.style.background = 'var(--yellow)'
+      dot.style.boxShadow = '0 0 6px var(--yellow)'
+    } else {
+      dot.className = 'status-dot'
+    }
+
+    document.getElementById('crawler-summary').innerHTML = `
+      <div class="card purple"><div class="label">Vagas Coletadas</div><div class="value">${data.jobs_crawled || 0}</div><div class="sub">total acumulado</div></div>
+      <div class="card"><div class="label">Última Execução</div><div class="value" style="font-size:16px;margin-top:8px">${fmtDate(data.last_run)}</div><div class="sub">${data.is_running ? '🟡 Rodando agora' : '⚪ Inativo'}</div></div>
+      <div class="card"><div class="label">Próxima Execução</div><div class="value" style="font-size:16px;margin-top:8px">${fmtDate(data.next_run)}</div><div class="sub">agendamento automático</div></div>
+    `
+
+    const sources = data.sources || []
+    if (!sources.length) {
+      document.getElementById('crawler-sources').innerHTML = '<div style="color:var(--muted);font-size:13px">Nenhuma fonte registrada ainda.</div>'
+      return
+    }
+
+    document.getElementById('crawler-sources').innerHTML = sources.map(s => `
+      <div class="source-card">
+        <div class="src-name">
+          <span class="src-status ${s.status}"></span>
+          ${s.name}
+        </div>
+        <div class="src-count">${s.jobs_found}</div>
+        <div class="src-meta">vagas encontradas</div>
+        <div class="src-meta">Última sync: ${fmtDate(s.last_sync)}</div>
+        <div class="src-meta">Status: <strong style="color:${s.status==='ok'?'var(--green)':s.status==='error'?'var(--red)':'var(--yellow)'}">${s.status}</strong></div>
+      </div>
+    `).join('')
+  } catch(e) {
+    document.getElementById('crawler-summary').innerHTML = '<div class="error-msg">Erro ao carregar status do crawler.</div>'
+  }
+}
+
+async function triggerCrawl() {
+  const btn = document.getElementById('btn-run')
+  const msg = document.getElementById('crawl-msg')
+  btn.disabled = true
+  msg.textContent = 'Iniciando crawler...'
+  try {
+    const r = await fetch(API + '/crawler/run', { method: 'POST' })
+    const data = await r.json()
+    msg.textContent = data.message || '✅ Crawler iniciado!'
+    setTimeout(() => loadCrawler(), 2000)
+  } catch(e) {
+    msg.textContent = '❌ Erro ao acionar crawler'
+  } finally {
+    setTimeout(() => { btn.disabled = false }, 3000)
+  }
+}
+
+// ─── AUTH / LINKEDIN ───────────────────────────────────────────────────────
+let currentUser = null
+
+async function loadUser() {
+  try {
+    const data = await api('/auth/me')
+    currentUser = data
+    renderUser(data)
+  } catch {
+    currentUser = null
+    document.getElementById('user-logged-out').style.display = 'block'
+    document.getElementById('user-logged-in').style.display = 'none'
+    loadProfilePage(null)
+  }
+}
+
+function renderUser(user) {
+  document.getElementById('user-logged-out').style.display = 'none'
+  document.getElementById('user-logged-in').style.display = 'block'
+  loadProfilePage(user)
+  document.getElementById('user-name').textContent = user.name || '—'
+  document.getElementById('user-headline').textContent = user.headline || user.email || '—'
+
+  const photo = document.getElementById('user-photo')
+  if (user.photo_url) {
+    photo.src = user.photo_url
+    photo.style.display = 'block'
+  }
+
+  const skillsEl = document.getElementById('user-skills-badges')
+  const skills = (user.skills || []).slice(0, 5)
+  skillsEl.innerHTML = skills.map(s =>
+    `<span class="profile-badge">${s}</span>`
+  ).join('')
+  if (user.positions && user.positions.length) {
+    const titles = [...new Set(user.positions.map(p => p.title))].slice(0, 3)
+    skillsEl.innerHTML += titles.map(t =>
+      `<span class="profile-badge" style="background:rgba(34,197,94,0.1);color:var(--green)">${t}</span>`
+    ).join('')
+  }
+}
+
+async function personalizeAndRun() {
+  if (!currentUser) return
+  try {
+    await fetch(API + '/crawler/personalize', { method: 'POST', credentials: 'include' })
+    await fetch(API + '/crawler/run', { method: 'POST', credentials: 'include' })
+    alert('✅ Crawler iniciado com seu perfil LinkedIn!')
+    loadCrawler()
+  } catch(e) {
+    alert('Erro ao personalizar crawler: ' + e.message)
+  }
+}
+
+async function logout() {
+  await fetch(API + '/auth/logout', { credentials: 'include' })
+  currentUser = null
+  document.getElementById('user-logged-out').style.display = 'block'
+  document.getElementById('user-logged-in').style.display = 'none'
+}
+
+// ─── MODAL PERFIL PÚBLICO ──────────────────────────────────────────────────
+function openPublicProfileModal() {
+  const modal = document.getElementById('modal-public-profile')
+  modal.style.display = 'flex'
+  // preenche se já tem URL salva
+  if (currentUser && currentUser.public_profile_url) {
+    document.getElementById('input-public-url').value = currentUser.public_profile_url
+  }
+}
+
+function closePublicProfileModal() {
+  document.getElementById('modal-public-profile').style.display = 'none'
+}
+
+async function savePublicProfile() {
+  const url = document.getElementById('input-public-url').value.trim()
+  if (!url) { closePublicProfileModal(); return }
+
+  try {
+    // salva a URL
+    await fetch(API + '/auth/public-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ url })
+    })
+
+    closePublicProfileModal()
+
+    // mostra feedback de scraping em andamento
+    const notice = document.getElementById('linkedin-data-notice')
+    if (notice) { notice.style.display = 'block'; notice.textContent = '🔄 Buscando dados do seu perfil LinkedIn...' }
+
+    // dispara scraping e aguarda resultado
+    const res = await fetch(API + '/auth/scrape-profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ url })
+    })
+
+    if (res.ok) {
+      const data = await res.json()
+      // atualiza perfil local com dados raspados
+      await loadUser()
+      if (notice) { notice.style.display = 'none' }
+    }
+  } catch(e) {
+    console.error('savePublicProfile', e)
+    closePublicProfileModal()
+  }
+}
+
+// verifica se voltou do LinkedIn com sucesso
+if (new URLSearchParams(location.search).get('auth') === 'success') {
+  history.replaceState({}, '', '/')
+  loadUser().then(() => {
+    // abre o modal de perfil público após login
+    if (currentUser && !currentUser.public_profile_url) {
+      setTimeout(openPublicProfileModal, 500)
+    }
+  })
+}
+
+// ─── FAVORITOS ─────────────────────────────────────────────────────────────
+async function toggleFav(id, favorited, btn) {
+  try {
+    await fetch(API + `/jobs/${id}/favorite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ favorited })
+    })
+    btn.classList.toggle('active', favorited)
+    btn.textContent = favorited ? '★' : '☆'
+  } catch(e) {
+    console.error('toggle fav', e)
+  }
+}
+
+// ─── PERFIL ────────────────────────────────────────────────────────────────
+const profileData = {
+  positions: [],
+  skills: [],
+  experiences: [],
+  expertise: [],
+  variations: []
+}
+
+function renderTags(type) {
+  const el = document.getElementById(`tags-${type}`)
+  if (!el) return
+  el.innerHTML = profileData[type].map((t, i) =>
+    `<span class="tag">${t}<span class="rm" onclick="removeTag('${type}',${i})">×</span></span>`
+  ).join('')
+  // mostra/oculta seção de variações
+  if (type === 'variations') {
+    const sec = document.getElementById('variations-section')
+    if (sec) sec.style.display = profileData.variations.length ? 'block' : 'none'
+  }
+}
+
+function addTag(type) {
+  const inputMap = { positions:'input-position', skills:'input-skill', experiences:'input-experience', expertise:'input-expertise' }
+  const input = document.getElementById(inputMap[type])
+  const val = input.value.trim()
+  if (!val) return
+  if (!profileData[type].includes(val)) {
+    profileData[type].push(val)
+    renderTags(type)
+  }
+  input.value = ''
+}
+
+function removeTag(type, idx) {
+  profileData[type].splice(idx, 1)
+  renderTags(type)
+}
+
+function mergeUniq(existing, newItems) {
+  const set = new Set(existing.map(s => s.toLowerCase()))
+  const result = [...existing]
+  for (const item of newItems) {
+    if (item && !set.has(item.toLowerCase())) {
+      result.push(item)
+      set.add(item.toLowerCase())
+    }
+  }
+  return result
+}
+
+function populateFromLinkedIn(user) {
+  // MERGE — adiciona sem substituir o que já existe
+  profileData.positions = mergeUniq(profileData.positions, (user.positions || []).map(p => p.title).filter(Boolean))
+  profileData.skills    = mergeUniq(profileData.skills,    user.skills || [])
+  profileData.experiences = mergeUniq(profileData.experiences,
+    user.experiences?.length ? user.experiences : (user.positions || []).map(p => p.company).filter(Boolean))
+  profileData.variations = mergeUniq(profileData.variations, user.variations || [])
+
+  // expertise: skills base (apenas se vazio)
+  if (profileData.expertise.length === 0) {
+    profileData.expertise = [...new Set(user.skills || [])].slice(0, 10)
+  }
+  localStorage.setItem('profileData', JSON.stringify(profileData))
+  ;['positions','skills','experiences','expertise','variations'].forEach(renderTags)
+
+  // avisa se LinkedIn não retornou dados completos
+  const total = profileData.positions.length + profileData.skills.length + profileData.experiences.length
+  const notice = document.getElementById('linkedin-data-notice')
+  if (notice) {
+    if (total <= 2) {
+      notice.style.display = 'block'
+    } else {
+      notice.style.display = 'none'
+    }
+  }
+}
+
+async function importLinkedInFile(input) {
+  if (!input.files || !input.files[0]) return
+  const notice = document.getElementById('linkedin-data-notice')
+  if (notice) { notice.style.display = 'block'; notice.textContent = '🔄 Processando arquivo LinkedIn...' }
+
+  try {
+    const formData = new FormData()
+    formData.append('file', input.files[0])
+
+    const res = await fetch(API + '/auth/import-linkedin', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData
+    })
+
+    if (res.ok) {
+      const data = await res.json()
+      // carrega usuário atualizado (com merge feito no backend)
+      await loadUser()
+      if (notice) notice.style.display = 'none'
+      const vars = (currentUser?.variations || []).length
+      alert(`✅ Importado com sucesso!\n• ${(currentUser?.positions||[]).length} cargos (+ ${vars} variações PT/EN)\n• ${(currentUser?.skills||[]).length} skills\n• ${(currentUser?.experiences||[]).length} experiências`)
+    } else {
+      const err = await res.text()
+      alert('Erro ao processar arquivo: ' + err)
+      if (notice) notice.style.display = 'none'
+    }
+  } catch(e) {
+    alert('Erro: ' + e.message)
+    if (notice) notice.style.display = 'none'
+  }
+  input.value = ''
+}
+
+function loadProfilePage(user) {
+  if (!user) {
+    document.getElementById('profile-not-logged').style.display = 'block'
+    document.getElementById('profile-content').style.display = 'none'
+    return
+  }
+  document.getElementById('profile-not-logged').style.display = 'none'
+  document.getElementById('profile-content').style.display = 'block'
+  document.getElementById('profile-name-big').textContent = user.name || '—'
+  document.getElementById('profile-headline-big').textContent = user.headline || user.email || '—'
+  const photo = document.getElementById('profile-photo-big')
+  if (user.photo_url) { photo.src = user.photo_url; photo.style.display = 'block' }
+
+  // usa dados salvos ou preenche automaticamente do LinkedIn
+  const saved = JSON.parse(localStorage.getItem('profileData') || 'null')
+  if (saved) {
+    Object.assign(profileData, saved)
+    ;['positions','skills','experiences','expertise','variations'].forEach(renderTags)
+  } else {
+    populateFromLinkedIn(user)
+  }
+}
+
+function saveProfile() {
+  localStorage.setItem('profileData', JSON.stringify(profileData))
+  alert('✅ Perfil salvo!')
+}
+
+// ─── PERSONALIZAR + RESET ──────────────────────────────────────────────────
+async function personalizeAndRun() {
+  if (!currentUser) { alert('Faça login com LinkedIn primeiro.'); return }
+
+  // salva perfil atual antes de buscar
+  const saved = JSON.parse(localStorage.getItem('profileData') || '{}')
+  const allVariations = [...new Set([
+    ...(saved.variations || profileData.variations || []),
+    ...(currentUser.variations || [])
+  ])]
+  const allPositions = [...new Set([
+    ...(saved.positions || profileData.positions || []),
+    ...(currentUser.positions || []).map(p => p.title).filter(Boolean)
+  ])]
+  const allSkills = [...new Set([
+    ...(saved.skills || profileData.skills || []),
+    ...(currentUser.skills || [])
+  ])]
+
+  // 1. Zera vagas não favoritadas
+  await fetch(API + '/jobs/non-favorited', { method: 'DELETE', credentials: 'include' })
+
+  // 2. Envia todos os termos do perfil (cookie + localStorage + variações)
+  const res = await fetch(API + '/crawler/personalize', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      positions:   allPositions,
+      skills:      allSkills,
+      variations:  allVariations,
+      experiences: saved.experiences || profileData.experiences || []
+    })
+  })
+  const data = await res.json()
+
+  // 3. Dispara crawler
+  await fetch(API + '/crawler/run', { method: 'POST', credentials: 'include' })
+
+  alert(`✅ Busca iniciada com ${data.terms || 0} termos!\nVariações PT/EN incluídas: ${allVariations.length}`)
+  loadCrawler()
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+loadDashboard()
+loadCrawler()
+loadUser()
+</script>
+</body>
+</html>
